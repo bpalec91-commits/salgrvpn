@@ -1,0 +1,94 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "src/app.js"
+      - "src/store.js"
+      - "src/styles.css"
+      - "index.html"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: read
+
+env:
+  SING_BOX_COMMIT: e013b424fc9ea8254d79fa9622903eb06689f7d6
+  TERMUX_COMMIT: a2a0ff696dd04eef41c479d544df7dee31a53511
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout SalgrVPN
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Setup Go 1.25.12
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.12"
+          cache: false
+
+      - name: Setup Android NDK r28
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28
+          add-to-path: false
+
+      - name: Restore exact Android dependencies
+        shell: bash
+        run: |
+          set -euxo pipefail
+          rm -rf android/third_party/termux-app
+          git clone https://github.com/SagerNet/termux-app.git android/third_party/termux-app
+          git -C android/third_party/termux-app checkout "$TERMUX_COMMIT"
+          git clone https://github.com/SagerNet/sing-box.git /tmp/sing-box
+          git -C /tmp/sing-box checkout "$SING_BOX_COMMIT"
+
+      - name: Build universal libbox AAR
+        working-directory: /tmp/sing-box
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          make lib_install
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          go run ./cmd/internal/build_libbox -target android
+          mkdir -p "$GITHUB_WORKSPACE/android/app/libs"
+          cp libbox.aar "$GITHUB_WORKSPACE/android/app/libs/libbox.aar"
+
+      - name: Build signed universal debug APK
+        working-directory: android
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: ./gradlew --no-daemon --stacktrace assembleOtherDebug
+
+      - name: Collect installable APK
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p dist
+          find android/app/build/outputs/apk/other/debug -name '*universal*.apk' -exec cp {} dist/SalgrVPN-android-universal.apk \;
+          test -s dist/SalgrVPN-android-universal.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SalgrVPN-Android
+          path: dist/SalgrVPN-android-universal.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

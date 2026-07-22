@@ -1,0 +1,45 @@
+{
+  "name": "salgrvpn",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "node server.js",
+    "desktop": "electron .",
+    "dist:linux": "electron-builder --linux AppImage tar.gz",
+    "dist:windows": "electron-builder --win portable",
+    "dist:desktop": "npm run dist:linux && npm run dist:windows",
+    "bundle:sing-box": "node scripts/bundle-sing-box.js",
+    "test": "node --test",
+    "check": "node --check src/app.js && node --check server.js && node --check electron/main.js && node --test"
+  },
+  "build": {
+    "appId": "org.salgr.vpn",
+    "productName": "SalgrVPN",
+    "asar": true,
+    "files": ["index.html", "server.js", "src/**/*", "electron/**/*", "package.json"],
+    "directories": { "output": "dist" },
+    "linux": {
+      "target": ["AppImage", "tar.gz"],
+      "category": "Network",
+      "extraResources": [
+        { "from": "resources/sing-box/linux-amd64/sing-box", "to": "sing-box/sing-box" },
+        { "from": "resources/sing-box/NOTICE.md", "to": "sing-box/NOTICE.md" }
+      ]
+    },
+    "win": {
+      "target": ["portable"],
+      "requestedExecutionLevel": "requireAdministrator",
+      "extraResources": [
+        { "from": "resources/sing-box/windows-amd64/sing-box.exe", "to": "sing-box/sing-box.exe" },
+        { "from": "resources/sing-box/NOTICE.md", "to": "sing-box/NOTICE.md" }
+      ]
+    },
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}"
+  },
+  "devDependencies": {
+    "electron": "^43.1.1",
+    "electron-builder": "^26.15.3"
+  }
+}

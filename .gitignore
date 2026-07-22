@@ -1,0 +1,26 @@
+# JavaScript dependencies and generated desktop packages
+node_modules/
+dist/
+
+# Runtime state
+data/
+
+# Local Android reverse-engineering/build inputs and outputs
+android-build/
+*.apk
+
+# Android/Gradle generated files
+android/.gradle/
+android/build/
+android/app/build/
+android/app/libs/
+android/local.properties
+
+# Restored by .github/workflows/android-apk.yml
+android/third_party/termux-app/
+
+# IDE and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
