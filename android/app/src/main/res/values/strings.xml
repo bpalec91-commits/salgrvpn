@@ -3,6 +3,7 @@
     <!-- App -->
     <string name="app_name" translatable="false">SalgrVPN</string>
     <string name="app_version_title">App version</string>
+    <string name="language">Language</string>
     <string name="system_default">System default</string>
 
     <!-- Common Actions -->
