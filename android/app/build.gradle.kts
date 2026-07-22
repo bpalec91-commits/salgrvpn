@@ -129,7 +129,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            assets.srcDir(layout.buildDirectory.dir("generated/salgr-assets"))
+            assets.srcDir("build/generated/salgr-assets")
         }
         getByName("play") {
             java.directories.add("src/minApi23/java")
