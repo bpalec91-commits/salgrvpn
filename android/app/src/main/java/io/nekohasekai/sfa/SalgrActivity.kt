@@ -19,8 +19,13 @@ class SalgrActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var vpnPermissionRequested = false
 
-    private val vpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        backend.vpnPermissionGranted = VpnService.prepare(this) == null
+    private val vpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            backend.vpnPermissionGranted = true
+        } else {
+            vpnPermissionRequested = false
+            backend.vpnPermissionGranted = false
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")

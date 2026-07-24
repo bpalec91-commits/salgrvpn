@@ -140,7 +140,13 @@ class SalgrBackend(private val context: Context) : Closeable {
         if (!vpnPermissionGranted || VpnService.prepare(context) != null) error("Сначала разрешите создание VPN в системном диалоге")
         val config = find(state.getJSONArray("configs"), configId) ?: error("Конфигурация не найдена")
         installProfile(config)
-        BoxService.start()
+        runBlocking(Dispatchers.IO) { Settings.rebuildServiceMode() }
+        try {
+            BoxService.start()
+        } catch (e: Exception) {
+            state.put("connected", false).put("connectedConfigId", JSONObject.NULL); persist()
+            error("Не удалось запустить VPN-сервис: ${e.message}")
+        }
         state.put("connected", true).put("connectedConfigId", configId); persist()
         return JSONObject().put("started", true)
     }
@@ -199,7 +205,8 @@ class SalgrBackend(private val context: Context) : Closeable {
                 addReport(config, "fast-failed", before, after, ping)
             } else try {
                 if (!vpnPermissionGranted) error("VPN permission missing")
-                installProfile(config); BoxService.stop(); Thread.sleep(700); BoxService.start(); Thread.sleep(3_000)
+                installProfile(config); runBlocking(Dispatchers.IO) { Settings.rebuildServiceMode() }
+                BoxService.stop(); Thread.sleep(700); BoxService.start(); Thread.sleep(3_000)
                 val measurement = measureVpnTraffic()
                 val baseline = 18.0
                 val speedDelta = measurement.first - baseline
