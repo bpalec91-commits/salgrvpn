@@ -28,7 +28,7 @@ async function api(path, options = {}) {
 }
 
 async function syncBackend() {
-  try { const remote = await api('/api/state'); state = { ...state, ...remote, view: state.view }; if (remote.connectedConfigId) state.selectedId = remote.connectedConfigId; backendOnline = true; } catch { backendOnline = false; }
+  try { const remote = await api('/api/state'); state = { ...state, ...remote, view: state.view, selectedSubscription: state.selectedSubscription, configsCollapsed: state.configsCollapsed }; if (remote.connectedConfigId) state.selectedId = remote.connectedConfigId; backendOnline = true; } catch { backendOnline = false; }
 }
 
 function shell() {
@@ -56,8 +56,8 @@ function detailedView() {
   return `<section class="workspace">
     <aside class="subscriptions"><div class="section-head"><b>Подписки</b><button class="icon-button" data-action="refresh" title="Обновить">${icon('refresh')}</button></div>${state.subscriptions.map(sub => `<button class="subscription ${sub.id === state.selectedSubscription ? 'active' : ''}" data-sub="${sub.id}"><span>${sub.name}</span><small>${sub.count || state.configs.filter(c => c.subscriptionId === sub.id).length}</small></button>`).join('')}<button type="button" class="add-button" data-action="add-sub">+ Добавить URL подписки</button></aside>
     <section class="config-area">
-      <div class="section-head"><div><b>Конфигурации</b><small>${state.testProgress ? `${state.testProgress.type === 'slow' ? `${escapeHtml(state.testProgress.phase || 'Пакетный тест')} · ${state.testProgress.currentSeconds}/${state.testProgress.durationSeconds} с · ${(Number(state.testProgress.downloadedBytes || 0) / 1_000_000).toFixed(0)}/${(Number(state.testProgress.trafficLimitBytes || 0) / 1_000_000).toFixed(0)} МБ ·` : 'Быстрый тест:'} ${state.testProgress.completed}/${state.testProgress.total}` : 'Отсортированы по рейтингу'}</small></div><div class="test-actions"><button class="test-button" data-action="fast-test" ${state.testProgress ? 'disabled' : ''}>⚡ Быстрый</button><button class="test-button slow" data-action="slow-test" ${state.testProgress ? 'disabled' : ''}>◴ Пакетный</button></div></div>
-      <div class="config-list"><div class="config-row labels"><span>Сервер</span><span>Рейтинг</span><span>Пинг</span><span>Трафик</span></div>${configs.sort((a,b) => b.rating-a.rating).map(configRow).join('')}</div>
+      <div class="section-head"><div><b class="config-toggle" data-action="toggle-configs" style="cursor:pointer">Конфигурации <span class="toggle-arrow">${state.configsCollapsed ? '▸' : '▾'}</span></b><small>${state.testProgress ? `${state.testProgress.type === 'slow' ? `${escapeHtml(state.testProgress.phase || 'Пакетный тест')} · ${state.testProgress.currentSeconds}/${state.testProgress.durationSeconds} с · ${(Number(state.testProgress.downloadedBytes || 0) / 1_000_000).toFixed(0)}/${(Number(state.testProgress.trafficLimitBytes || 0) / 1_000_000).toFixed(0)} МБ ·` : 'Быстрый тест:'} ${state.testProgress.completed}/${state.testProgress.total}` : 'Отсортированы по рейтингу'}</small></div><div class="test-actions"><button class="test-button" data-action="fast-test" ${state.testProgress ? 'disabled' : ''}>⚡ Быстрый</button><button class="test-button slow" data-action="slow-test" ${state.testProgress ? 'disabled' : ''}>◴ Пакетный</button></div></div>
+      ${state.configsCollapsed ? '' : `<div class="config-list"><div class="config-row labels"><span>Сервер</span><span>Рейтинг</span><span>Пинг</span><span>Трафик</span></div>${configs.sort((a,b) => b.rating-a.rating).map(configRow).join('')}</div>`}
     </section>
     <aside class="activity"><div class="section-head"><b>Диагностика</b><span class="live-dot"></span></div><div class="logs">${(state.testReports || []).map(testReport).join('') || state.logs.map(item => `<p>${escapeHtml(item)}</p>`).join('')}</div></aside>
     <footer class="connect-bar"><div><span class="flag">${active?.country || '—'}</span><div><b>${active?.name || 'Добавьте подписку'}</b><small>${active ? `${active.host}:${active.port}` : 'Нет конфигураций'}</small></div></div><button class="connect-small ${state.connected ? 'on' : ''}" data-action="toggle" ${active ? '' : 'disabled'}>${icon('power')} ${state.connected ? 'Отключить' : 'Подключить'}</button></footer>
@@ -124,6 +124,7 @@ function bindEvents() {
   document.querySelector('[data-action="refresh"]')?.addEventListener('click', refreshSelected);
   document.querySelector('[data-action="fast-test"]')?.addEventListener('click', () => startBatchTest('fast'));
   document.querySelector('[data-action="slow-test"]')?.addEventListener('click', () => startBatchTest('slow'));
+  document.querySelector('[data-action="toggle-configs"]')?.addEventListener('click', () => { state.configsCollapsed = !state.configsCollapsed; render(); });
 }
 
 async function toggleConnection() {

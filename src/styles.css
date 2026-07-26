@@ -8,3 +8,4 @@
 .activity{display:flex;min-height:0;flex-direction:column}.activity .logs{overflow:auto;min-height:0}
 @media(max-width:900px){.workspace{grid-template-rows:1fr 300px 72px}.activity .logs{display:block}}
 @media(max-width:620px){.activity{height:420px}}
+.toggle-arrow{font-size:14px;margin-left:4px;color:var(--muted)}
